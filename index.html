@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЧатГОПОТЫ — Чисто перетереть</title>
+    <style>
+        :root {
+            --main-bg: #0a0a0a;
+            --gop-gold: #ffd700;
+            --gop-gray: #2a2a2a;
+            --text-color: #eee;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--main-bg);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Окно регистрации */
+        #registration-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .reg-box {
+            background: var(--gop-gray);
+            padding: 20px;
+            border: 3px solid var(--gop-gold);
+            text-align: center;
+            width: 300px;
+        }
+
+        input {
+            padding: 10px;
+            width: 80%;
+            margin-top: 10px;
+            border: none;
+            outline: none;
+        }
+
+        button {
+            background: var(--gop-gold);
+            color: black;
+            border: none;
+            padding: 10px 20px;
+            margin-top: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Навигация */
+        nav {
+            display: flex;
+            background: #111;
+            border-bottom: 2px solid var(--gop-gold);
+        }
+
+        nav div {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        nav div:hover { background: #222; }
+        nav div.active { color: var(--main-bg); background: var(--gop-gold); }
+
+        /* Контент */
+        .content { flex: 1; display: none; overflow-y: auto; padding: 20px; }
+        .content.active { display: block; }
+
+        /* Чат */
+        #chat-window {
+            height: 70vh;
+            border: 1px solid #444;
+            background: #151515;
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .msg { margin-bottom: 10px; padding: 8px 12px; border-radius: 5px; max-width: 80%; }
+        .user-msg { align-self: flex-end; background: var(--gop-gold); color: #000; }
+        .bot-msg { align-self: flex-start; background: #333; border-left: 4px solid var(--gop-gold); }
+
+        .input-area { display: flex; gap: 10px; }
+        #user-input { flex: 1; background: #222; color: white; border: 1px solid var(--gop-gold); padding: 10px; }
+
+        /* Соцсети */
+        .social-card {
+            background: var(--gop-gray);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .social-card a { color: var(--gop-gold); text-decoration: none; font-size: 1.2em; display: block; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+    <div id="registration-overlay">
+        <div class="reg-box">
+            <h3>СЛЫШЬ, ТЫ КТО?</h3>
+            <p>Представься по масти, чтобы ЧатГОПОТЫ тебя знал.</p>
+            <input type="text" id="username-input" placeholder="Твоё погоняло...">
+            <br>
+            <button onclick="saveUser()">ЗАЙТИ НА ХАТУ</button>
+        </div>
+    </div>
+
+    <nav>
+        <div id="tab-chat" class="active" onclick="switchTab('chat')">ПЕРЕТЕРЕТЬ</div>
+        <div id="tab-social" onclick="switchTab('social')">БАЗАР РАЗРАБА</div>
+    </nav>
+
+    <div id="chat-section" class="content active">
+        <div id="chat-window">
+            <div class="msg bot-msg">Здарова. Есть че спросить или так, чисто постоять пришел?</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Шепни чё-нить..." onkeypress="handleKey(event)">
+            <button onclick="sendMessage()">ОТПРАВИТЬ</button>
+        </div>
+    </div>
+
+    <div id="social-section" class="content">
+        <div class="social-card">
+            <h2>КОНТОРКА РАЗРАБА</h2>
+            <p>Подпишись, а то как не родной!</p>
+            <a href="https://t.me/The_iX_Studio" target="_blank">📢 Наш ТГК (The iX Studio)</a>
+            <a href="https://t.me/VerseCurse_GB" target="_blank">👨‍💻 Главный по району (VerseCurse)</a>
+        </div>
+    </div>
+
+    <script>
+        // База знаний ЧатГОПОТЫ
+        const brain = {
+            "привет": "Здарова, коль не шутишь. Чё как сам?",
+            "как дела": "Нормально, на кортах сижу, за районом приглядываю. У тебя че?",
+            "деньги": "Слышь, ты на кого батон крошишь? Нету денег, всё в общак ушло.",
+            "ты кто": "Я ЧатГОПОТЫ, самая четкая нейронка в этом цифровом гетто.",
+            "пока": "Давай, не кашляй. Вали аккуратно.",
+            "робокс": "О, в это мы шпилим. Создаем игры, бабки крутим.",
+            "семки": "Есть? А если найду?"
+        };
+
+        let userName = localStorage.getItem('gopUserName');
+
+        // Проверка регистрации
+        if (userName) {
+            document.getElementById('registration-overlay').style.display = 'none';
+        }
+
+        function saveUser() {
+            const input = document.getElementById('username-input').value.trim();
+            if (input.length > 1) {
+                localStorage.setItem('gopUserName', input);
+                userName = input;
+                document.getElementById('registration-overlay').style.display = 'none';
+                addBotMessage(`Опа, ${userName}, теперь ты в теме. О чем тереть будем?`);
+            } else {
+                alert("Погоняло введи нормальное, слышь!");
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('nav div').forEach(d => d.classList.remove('active'));
+            
+            if(tab === 'chat') {
+                document.getElementById('chat-section').classList.add('active');
+                document.getElementById('tab-chat').classList.add('active');
+            } else {
+                document.getElementById('social-section').classList.add('active');
+                document.getElementById('tab-social').classList.add('active');
+            }
+        }
+
+        function handleKey(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('user-input');
+            const text = input.value.trim().toLowerCase();
+            if (!text) return;
+
+            addUserMessage(input.value);
+            input.value = '';
+
+            setTimeout(() => {
+                processResponse(text);
+            }, 600);
+        }
+
+        function addUserMessage(text) {
+            const win = document.getElementById('chat-window');
+            win.innerHTML += `<div class="msg user-msg"><b>${userName}:</b> ${text}</div>`;
+            win.scrollTop = win.scrollHeight;
+        }
+
+        function addBotMessage(text) {
+            const win = document.getElementById('chat-window');
+            win.innerHTML += `<div class="msg bot-msg"><b>ЧатГОПОТЫ:</b> ${text}</div>`;
+            win.scrollTop = win.scrollHeight;
+        }
+
+        // Логика поиска с исправлением ошибок (простой алгоритм Левенштейна/совпадения)
+        function processResponse(text) {
+            if (brain[text]) {
+                addBotMessage(brain[text]);
+                return;
+            }
+
+            // Ищем похожее слово
+            let bestMatch = null;
+            for (let key in brain) {
+                if (isSimilar(text, key)) {
+                    bestMatch = key;
+                    break;
+                }
+            }
+
+            if (bestMatch) {
+                addBotMessage(`Возможно ты имел в виду: <b>${bestMatch}</b>? Короче, слушай: ${brain[bestMatch]}`);
+            } else {
+                addBotMessage(`Че-то я не всосал, че ты несешь. Поясни за базар или спроси че попроще.`);
+            }
+        }
+
+        // Функция проверки похожести (если разница в 1-2 буквы)
+        function isSimilar(s1, s2) {
+            if (Math.abs(s1.length - s2.length) > 2) return false;
+            let mistakes = 0;
+            let short = s1.length < s2.length ? s1 : s2;
+            let long = s1.length < s2.length ? s2 : s1;
+            
+            for (let i = 0; i < short.length; i++) {
+                if (!long.includes(short[i])) mistakes++;
+            }
+            return mistakes <= 2;
+        }
+    </script>
+</body>
+</html>
